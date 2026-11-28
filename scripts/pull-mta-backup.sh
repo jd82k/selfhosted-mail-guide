@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Pull the server's restic repository into a new dated directory every day, hard-linking unchanged files to the previous day; keep KEEP days
 set -euo pipefail
+# Only one pull at a time (if cron and a manual run overlap, the later one exits)
+exec 9>/run/lock/pull-mta-backup.lock
+flock -n 9 || { echo "$(date) another pull is already running, skipping"; exit 0; }
 SSH_PORT=<SSH_PORT>
 DEST=<NAS_PATH>/mta-restic                # contains dated directories like 2026-01-01
 KEEP=30                                   # days to keep
