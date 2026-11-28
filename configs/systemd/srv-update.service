@@ -1,0 +1,7 @@
+[Unit]
+Description=Update Docker compose stacks in /srv
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/srv-maint.lock /usr/local/sbin/srv-update

@@ -1,34 +1,22 @@
-# Self-Hosted Mail Server Guides
+# Self-Hosted Mail Server Guide
 
-Step-by-step, copy-paste guides for running your own mail server on a small VPS, written from a real deployment and kept up to date.
+A complete, copy-paste guide to running your own mail server on a 1 GB VPS: **Debian 13 + Stalwart + Bulwark webmail + nginx + Unbound + acme.sh + MXroute relay + restic backups**. Written from a real deployment, with 37 pitfalls documented.
 
-## Guides
-
-| Guide | Stack | Minimum VPS |
-|---|---|---|
-| [Self-hosted mail on a 1 GB VPS](stalwart-1gb-vps.md) | Debian 13, Stalwart, Bulwark webmail, nginx, Unbound, acme.sh, MXroute relay, restic | 1 vCore / 1 GB RAM / 30 GB SSD |
-
----
-
-## Self-Hosted Mail on a 1 GB VPS
-
-**[Read the full guide →](stalwart-1gb-vps.md)**
-
-Written for the LowEnd crowd. The hard part of self-hosting mail is not installing it. It is **getting mail delivered, staying out of the spam folder, getting certificates and DNS right the first time, and knowing where to look when something breaks**. This guide uses a **netcup 1 vCore / 1 GB RAM / 30 GB SSD** VPS as the example. It starts from a fresh Debian 13 install and goes all the way to multi-domain hosting, a unified signature, anti-spam and off-site backups. Every step comes with copy-paste commands and configs, and every pitfall I hit during the real deployment is written down (Section 21; check there first when troubleshooting).
+Written for the LowEnd crowd. The hard part of self-hosting mail is not installing it. It is **getting mail delivered, staying out of the spam folder, getting certificates and DNS right the first time, and knowing where to look when something breaks**. This guide uses a **netcup 1 vCore / 1 GB RAM / 30 GB SSD** VPS as the example. It starts from a fresh Debian 13 install and goes all the way to multi-domain hosting, a unified signature, anti-spam and off-site backups. Every step comes with copy-paste commands and configs, and every pitfall I hit during the real deployment is written down (Section [21](docs/troubleshooting.md#21-pitfalls); check there first when troubleshooting).
 
 **Problems this solves:**
-- Mail from a new IP lands in Gmail spam → relay through MXroute, with direct delivery from the server as fallback (Section 16)
-- Port 25, PTR and HELO don't match → one consistent hostname for hostname, PTR and HELO (Sections 3, 4)
-- SPF / DKIM / DMARC / MTA-STS / TLS-RPT / DANE all set up in one go, with DNS records published automatically by Stalwart (Sections 11–13)
-- Certificates fighting each other (wildcards, `_acme-challenge` conflicts) → nginx and Stalwart each issue their own, only for the names actually used (Sections 7, 11)
+- Mail from a new IP lands in Gmail spam → relay through MXroute, with direct delivery from the server as fallback (Section [16](docs/outbound-relay.md#16-step-14-mxroute-relay-primary-route))
+- Port 25, PTR and HELO don't match → one consistent hostname for hostname, PTR and HELO (Sections [3](docs/installation.md#3-step-1-system-initialization-server-initsh), [4](docs/installation.md#4-step-2-dns-ptr-cloudflare-token))
+- SPF / DKIM / DMARC / MTA-STS / TLS-RPT / DANE all set up in one go, with DNS records published automatically by Stalwart (Sections [11](docs/dns-and-tls.md#11-step-9-stalwart-automatic-dns-acme-certificates-service-hostnames)–[13](docs/dns-and-tls.md#13-step-11-mta-sts-enforce))
+- Certificates fighting each other (wildcards, `_acme-challenge` conflicts) → nginx and Stalwart each issue their own, only for the names actually used (Sections [7](docs/installation.md#7-step-5-acmesh-and-nginx-certificates-dns-01-only-the-names-used), [11](docs/dns-and-tls.md#11-step-9-stalwart-automatic-dns-acme-certificates-service-hostnames))
 - Phones, Thunderbird and Outlook configure themselves from just the address and password (autoconfig / autodiscover / SRV)
-- Anti-spam blocklist lookups all refused (`_BLOCKED`) → local recursive resolver with Unbound (Section 6.2)
+- Anti-spam blocklist lookups all refused (`_BLOCKED`) → local recursive resolver with Unbound (Section [6.2](docs/installation.md#62-local-dns-resolver-unbound-for-stalwart-only))
 - Runs on 1 GB RAM: the whole stack uses about 600 MB in practice (with 2 GB swap)
-- Hosting customer domains (`mail.<customer-domain>`), one signature across all domains, automatic backups to a NAS at home (Sections 18, 19)
+- Hosting customer domains (`mail.<customer-domain>`), one signature across all domains, automatic backups to a NAS at home (Sections [18](docs/multi-domain.md#18-adding-customer-domains-the-mailcustomer-domain-model), [19](docs/backup.md#19-step-16-backups-restic--nas-and-docker-auto-updates))
 
 **Conventions:** The main domain is `example.com` (server `mta.example.com`, clients and admin `mail.example.com`, webmail `webmail.example.com`), the customer domain is `client.com`, and the server IPs are `203.0.113.10` / `2001:db8::10`. Replace them with your own. Version numbers are kept as-is so you can judge how current things are.
 
-### Tech Stack
+## Tech Stack
 
 | Component | Role | Why this one |
 |---|---|---|
@@ -44,37 +32,69 @@ Written for the LowEnd crowd. The hard part of self-hosting mail is not installi
 | **restic** + NAS pull | Backups | Daily encrypted snapshots; the NAS at home pulls them with read-only access and keeps 30 daily copies, so you can recover even if the server is compromised and the local backup deleted |
 | **Sieve system script** | Unified signature | Each domain's signature lives in a key-value store, one script serves all domains, and individual accounts can be excluded |
 
-### Contents
+## Guide Contents
 
-- [1. Architecture Overview](stalwart-1gb-vps.md#1-architecture-overview)
-- [2. Hostnames, Ports, Directories, Certificate Responsibilities](stalwart-1gb-vps.md#2-hostnames-ports-directories-certificate-responsibilities)
-- [3. Step 1: System Initialization (server-init.sh)](stalwart-1gb-vps.md#3-step-1-system-initialization-server-initsh)
-- [4. Step 2: DNS, PTR, Cloudflare Token](stalwart-1gb-vps.md#4-step-2-dns-ptr-cloudflare-token)
-- [5. Step 3: nginx (nginx.org mainline) and Shared Config](stalwart-1gb-vps.md#5-step-3-nginx-nginxorg-mainline-and-shared-config)
-- [6. Step 4: Docker and the Local DNS Resolver (Unbound)](stalwart-1gb-vps.md#6-step-4-docker-and-the-local-dns-resolver-unbound)
-- [7. Step 5: acme.sh and nginx Certificates (DNS-01, Only the Names Used)](stalwart-1gb-vps.md#7-step-5-acmesh-and-nginx-certificates-dns-01-only-the-names-used)
-- [8. Step 6: Deploying Stalwart (compose and Setup Wizard)](stalwart-1gb-vps.md#8-step-6-deploying-stalwart-compose-and-setup-wizard)
-- [9. Step 7: Fixes After First Login (Listeners, Logging, Public URL, Local DNS Resolver)](stalwart-1gb-vps.md#9-step-7-fixes-after-first-login-listeners-logging-public-url-local-dns-resolver)
-- [10. Step 8: Putting Stalwart Behind nginx](stalwart-1gb-vps.md#10-step-8-putting-stalwart-behind-nginx)
-- [11. Step 9: Stalwart Automatic DNS, ACME Certificates, Service Hostnames](stalwart-1gb-vps.md#11-step-9-stalwart-automatic-dns-acme-certificates-service-hostnames)
-- [12. Step 10: Manual DNS Records (example.com zone)](stalwart-1gb-vps.md#12-step-10-manual-dns-records-examplecom-zone)
-- [13. Step 11: MTA-STS (enforce)](stalwart-1gb-vps.md#13-step-11-mta-sts-enforce)
-- [14. Step 12: Accounts and Aliases](stalwart-1gb-vps.md#14-step-12-accounts-and-aliases)
-- [15. Step 13: Bulwark Webmail](stalwart-1gb-vps.md#15-step-13-bulwark-webmail)
-- [16. Step 14: MXroute Relay (Primary Route)](stalwart-1gb-vps.md#16-step-14-mxroute-relay-primary-route)
-- [17. Step 15: Test Checklist](stalwart-1gb-vps.md#17-step-15-test-checklist)
-- [18. Adding Customer Domains (the mail.<customer-domain> Model)](stalwart-1gb-vps.md#18-adding-customer-domains-the-mailcustomer-domain-model)
-- [19. Step 16: Backups (restic + NAS) and Docker Auto-Updates](stalwart-1gb-vps.md#19-step-16-backups-restic--nas-and-docker-auto-updates)
-- [20. Day-to-Day Operations Cheat Sheet](stalwart-1gb-vps.md#20-day-to-day-operations-cheat-sheet)
-- [21. Pitfalls](stalwart-1gb-vps.md#21-pitfalls)
-- [22. Summary](stalwart-1gb-vps.md#22-summary)
+Follow the parts in order for a new server. Multi-domain hosting and the signature are optional.
 
----
+1. **[Installation](docs/installation.md)**: Architecture, server init, nginx, Docker, Unbound, acme.sh, Stalwart deployment and first-login fixes (Steps 1–8).
+2. **[DNS and TLS](docs/dns-and-tls.md)**: Automatic DNS and ACME in Stalwart, manual SPF/DMARC/SRV records, MTA-STS (Steps 9–11).
+3. **[Accounts and Webmail](docs/accounts-and-webmail.md)**: Accounts, RFC 2142 aliases, quotas, DMARC/TLS report analysis, Bulwark webmail (Steps 12–13).
+4. **[Outbound Relay and Testing](docs/outbound-relay.md)**: MXroute relay with direct-delivery fallback, rate limits, and the final test checklist (Steps 14–15).
+5. **[Hosting Customer Domains](docs/multi-domain.md)**: Adding customer domains with their own mail.<domain> hostname, certificates, autoconfig and relay.
+6. **[Server-Side Unified Signature](docs/signature.md)**: One Sieve script that adds a per-domain signature to all outgoing mail, placed above quoted text.
+7. **[Backup and Restore](docs/backup.md)**: Daily restic snapshots, NAS pull with dated hard-link copies, Docker auto-updates, restore (Step 16).
+8. **[Operations Cheat Sheet](docs/operations.md)**: Day-to-day status, log and certificate checks, memory reference.
+9. **[Troubleshooting](docs/troubleshooting.md)**: 37 pitfalls hit during the real deployment, with causes and fixes.
+
+## Repository Layout
+
+```text
+selfhosted-mail-guide/
+├── README.md            this page: overview and contents
+├── CHANGELOG.md
+├── LICENSE              CC BY 4.0
+├── docs/                the guide, one file per part (links above)
+├── configs/             files that go on the server, linked from the docs
+│   ├── nginx/           conf.d/ and snippets/
+│   ├── unbound/         local resolver for Stalwart
+│   ├── docker/          daemon.json
+│   ├── stalwart/        compose.yaml
+│   ├── bulwark/         compose.yaml
+│   ├── systemd/         backup and update timers
+│   └── autoconfig/      static autoconfig/autodiscover XML for customer domains
+├── scripts/             backup, update and NAS pull scripts
+└── sieve/               signature-engine.sieve
+```
+
+Each config file is shown in the docs with a link and a `curl` command that downloads it to the right place. Files containing example names (`example.com`, `client.com`, `203.0.113.10`, `<SSH_PORT>` …) must be edited after downloading; the docs say so next to each one.
+
+## Summary
+
+After these 16 steps you have a complete mail system on a 1 GB VPS:
+
+- **Sends and receives, stays out of spam**: SPF, DKIM, DMARC, MTA-STS, TLS-RPT and DANE all in place, 10/10 on mail-tester; outbound goes through MXroute to borrow its reputation, with direct delivery as the fallback.
+- **Easy to use**: webmail (Bulwark), and phone and desktop clients configure themselves from just the address and password; IMAP, POP3, JMAP, calendars and contacts all included.
+- **Hosts other people's domains**: each customer domain uses its own `mail.<customer-domain>`, with its own certificate, branding and unified signature, and customers can't see each other's accounts in webmail.
+- **Anti-spam that actually works**: a local recursive Unbound resolver, so blocklist queries are no longer refused, plus DNSSEC/DANE support.
+- **Hard to lose**: daily encrypted restic snapshots, pulled read-only by the NAS at home with 30 days of history, so you can recover from the NAS even if the server is compromised and the local backup deleted.
+- **Light on resources**: about 600 MB of memory for the whole stack in practice; the cheapest 1 GB VPS is enough.
+
+The lessons most worth remembering:
+
+1. **Don't expect a new IP to land in the inbox with direct delivery.** However perfect the config, no reputation means spam; a relay is the least painful way out. Build reputation gradually with Postmaster Tools.
+2. **Hostname, PTR, HELO and certificate names must match.** A lot of "mysterious rejections" come from here.
+3. **Each side issues its own certificates, only for the names used.** nginx uses acme.sh, Stalwart uses its own ACME, no wildcards, and they never overwrite each other.
+4. **The DNS resolver matters.** Public DNS silently disables every blocklist check, and the report only shows `_BLOCKED` with 0 points, which is easy to miss.
+5. **Many Stalwart settings only apply after Reload or a restart**, and key-value changes need Reload Lookup Stores. If a change has no effect, first check whether you did this step.
+6. **Always test for real after a change**: send a message to Gmail and look at SPF/DKIM/DMARC, `X-Spam-Result` and the headers in the original. That's far more reliable than looking at the admin config.
+7. **Back up before you touch anything.** Screenshot or copy before changing scripts or rules, so you can roll back immediately.
+
+When something goes wrong, check the pitfalls in Section [21](docs/troubleshooting.md#21-pitfalls) first; for routine work see Section [20](docs/operations.md#20-day-to-day-operations-cheat-sheet). Happy self-hosting, and may all your mail land in the inbox!
 
 ## License
 
-[CC BY 4.0](LICENSE). You may share and adapt these guides, including commercially, as long as you give credit and link back to this repository.
+[CC BY 4.0](LICENSE). You may share and adapt this guide, including commercially, as long as you give credit and link back to this repository.
 
 ## Contributing
 
-Corrections and suggestions are welcome via issues or pull requests. Software changes quickly; if a step no longer matches the current version of Stalwart, Bulwark or another component, please open an issue with the version you're running.
+Corrections are welcome via issues or pull requests. Software changes quickly: if a step no longer matches the current Stalwart, Bulwark or another component, please open an issue with the version you're running. See [CHANGELOG.md](CHANGELOG.md) for what changed.

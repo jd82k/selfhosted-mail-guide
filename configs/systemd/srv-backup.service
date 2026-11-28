@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup /srv with restic
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/srv-maint.lock /usr/local/sbin/srv-backup
