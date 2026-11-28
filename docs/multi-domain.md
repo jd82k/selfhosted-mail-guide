@@ -120,6 +120,35 @@ nano /etc/nginx/conf.d/mail.client.com.conf   # replace the example names/IPs wi
 nginx -t && systemctl reload nginx
 ```
 
+**Showing the customer domain on Bulwark's settings page**
+
+Bulwark's "Use your mail in other apps" settings page lists the IMAP, SMTP, CalDAV and CardDAV addresses so users can set up their own phone and desktop apps. Bulwark doesn't make these up: it reads Stalwart's autoconfig at `https://mail.example.com/.well-known/autoconfig/mail/config-v1.1.xml?emailaddress=<signed-in address>` (Bulwark source `lib/mail-client-config.ts`). Stalwart v1 returns the global hostname whatever domain it's asked about, so customers see `mail.example.com`.
+
+The fix: have nginx on `mail.example.com` intercept that request. If the signed-in address's domain has a static XML under `/var/www/autoconfig/` (the one created above), nginx returns it; otherwise the request goes to Stalwart as before. The XML above already contains the CalDAV/CardDAV addresses; without those two blocks, the calendar and contacts rows don't appear on the settings page.
+
+Files: [`configs/nginx/conf.d/01-autoconfig-map.conf`](../configs/nginx/conf.d/01-autoconfig-map.conf) (http level, extracts the domain from the request) and [`configs/nginx/snippets/autoconfig-per-domain.conf`](../configs/nginx/snippets/autoconfig-per-domain.conf) (returns the static file, with a CORS header because Bulwark reads it from `webmail.<domain>`).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/nginx/conf.d/01-autoconfig-map.conf -o /etc/nginx/conf.d/01-autoconfig-map.conf
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/nginx/snippets/autoconfig-per-domain.conf -o /etc/nginx/snippets/autoconfig-per-domain.conf
+```
+
+In the 443 server of `mail.example.com.conf` ([Section 10](installation.md#10-step-8-putting-stalwart-behind-nginx)), add this line above `location / {...}`:
+```nginx
+    include snippets/autoconfig-per-domain.conf;
+```
+
+```bash
+nginx -t && systemctl reload nginx
+# Customer domain → mail.client.com, with access-control-allow-origin: *
+curl -si "https://mail.example.com/.well-known/autoconfig/mail/config-v1.1.xml?emailaddress=info%40client.com" | grep -iE 'access-control|hostname|serverURL'
+# Main domain → still answered by Stalwart with mail.example.com
+curl -s "https://mail.example.com/.well-known/autoconfig/mail/config-v1.1.xml?emailaddress=you%40example.com" | grep hostname
+# DAV address reachable (401 means login required, which is correct)
+curl -s -o /dev/null -w '%{http_code}\n' https://mail.client.com/dav/cal
+```
+Then sign in to Bulwark with a customer account and refresh the settings page; every address should be `mail.client.com`. This is a one-time setup: for each new customer domain, placing its static XML is enough.
+
 ### 18.6 Stalwart: Add the Domain
 
 **Management → Domains → Create** `client.com`:
