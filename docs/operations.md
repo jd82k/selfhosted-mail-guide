@@ -32,6 +32,7 @@ done
 # Backups and updates
 systemctl list-timers 'srv-*'
 journalctl -u srv-backup --since -2d --no-pager | tail
+journalctl -u srv-backup --since -30d --no-pager | grep 'stalwart downtime'   # downtime of each backup
 set -a; . /etc/restic/env; set +a; restic snapshots
 du -sh /srv /var/backups/restic; df -h /
 ```

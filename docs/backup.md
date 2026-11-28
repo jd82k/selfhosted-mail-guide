@@ -8,7 +8,8 @@
 
 - **Backup**: daily at 03:30 (server timezone UTC), restic backs up to the local `/var/backups/restic`.
   - What's backed up: `/srv`, `/etc/nginx`, `/root/.acme.sh`, plus the Unbound config (`/etc/unbound`, `/etc/default/unbound`, `/etc/systemd/system/docker.service.d`)
-  - Stalwart is briefly stopped during the backup (about 2 seconds in practice) so RocksDB is consistent. Incoming mail is retried automatically by the sender and isn't lost.
+  - Two passes: Stalwart is stopped, only `/srv/stalwart` is backed up (so RocksDB is consistent), and Stalwart starts again right away; everything else is backed up while it runs. Downtime covers only what must be stopped, and each run logs its downtime in seconds.
+  - During the downtime, incoming mail is retried by the sending servers and isn't lost; clients disconnect briefly and reconnect on their own.
   - Retention: 7 daily, 4 weekly, 6 monthly; every Sunday an extra check reads 5% of the data.
 - **NAS at home (Debian)**: pulls the repository home daily over SSH + rsync, stores each day in a dated directory (unchanged files are hard links and take almost no extra space), keeps 30 days, and checks it with `restic check`. The SSH access on the server is read-only and can't delete anything on the NAS; even if the server is compromised and the local repository wiped, the earlier dated directories on the NAS are unaffected.
 - **Updates**: every Sunday at 04:30, pull new images used by `/srv/*/compose.yaml`, recreating only containers that have updates.
@@ -79,9 +80,15 @@ systemctl daemon-reload
 systemctl enable --now srv-backup.timer srv-update.timer
 
 systemctl start srv-backup.service && journalctl -u srv-backup -n 30 --no-pager
-restic snapshots
+restic snapshots                                 # two per day: stalwart and config
 systemctl list-timers 'srv-*'
 ```
+
+**Will the downtime grow?** Yes, but it depends mostly on how much data was added or changed that day, not on total mailbox size. RocksDB never modifies files once written, and restic only compares time and size for unchanged files, so a normal day takes a few seconds. It gets noticeably longer on the first backup, on a day with a lot of incoming mail, or when RocksDB's background compaction rewrites a batch of files. Each run's downtime is in the log:
+```bash
+journalctl -u srv-backup --since -30d --no-pager | grep 'stalwart downtime'
+```
+If it regularly exceeds a minute or two, consider a two-phase approach: rsync `/srv/stalwart/data` to a staging directory while Stalwart runs, stop it and rsync again to copy only the differences, start Stalwart, then back up the staging directory with restic. The cost is disk space for an extra copy of the data. This guide hasn't tested that approach; it's only an idea.
 
 ### 19.2 NAS Side (Debian)
 
@@ -89,6 +96,7 @@ systemctl list-timers 'srv-*'
 - After pulling, it checks first (`config` exists, `restic check` passes). **If the check fails, nothing is rotated and no old directory is deleted**, so you never lose an existing backup.
 - The server backs up at 03:30 and the NAS pulls at 04:30. If a pull ever overlaps a prune still running on the server and gets an incomplete repository, `restic check` catches it and the next day's pull tries again.
 - Works on plain disks, no btrfs/ZFS snapshots needed.
+- The script takes a lock (`flock`) first: if cron and a manual run overlap, the later one exits instead of deleting the `.partial-*` directory the other is pulling into.
 - Don't add `--inplace` to rsync: hard-linked files are shared by all the dated directories, so rewriting one in place changes it in every date. The default "write a temp file then rename" is safe.
 
 ```bash
@@ -140,12 +148,12 @@ Schedule: on the NAS, `crontab -e` and add one line, timed after the server's 03
 set -a; . /etc/restic/env; set +a
 restic snapshots
 docker compose -f /srv/stalwart/compose.yaml stop
-restic restore latest --target / --include /srv/stalwart
+restic restore latest --tag stalwart --target / --include /srv/stalwart
 docker compose -f /srv/stalwart/compose.yaml start
 # Restore a single file only:
-restic restore latest --target /tmp/r --include /etc/nginx/conf.d/mail.example.com.conf
+restic restore latest --tag config --target /tmp/r --include /etc/nginx/conf.d/mail.example.com.conf
 # Restoring Unbound on a new machine (Section 6.2): apt install unbound first, restore the config, then mask unbound-resolvconf
-restic restore latest --target / --include /etc/unbound/unbound.conf.d/stalwart.conf --include /etc/default/unbound --include /etc/systemd/system/docker.service.d
+restic restore latest --tag config --target / --include /etc/unbound/unbound.conf.d/stalwart.conf --include /etc/default/unbound --include /etc/systemd/system/docker.service.d
 systemctl mask --now unbound-resolvconf.service; systemctl daemon-reload; systemctl restart unbound
 ```
 
