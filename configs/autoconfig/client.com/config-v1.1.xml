@@ -26,4 +26,14 @@
       <username>%EMAILADDRESS%</username>
     </outgoingServer>
   </emailProvider>
+  <addressBook type="carddav">
+    <username>%EMAILADDRESS%</username>
+    <authentication>http-basic</authentication>
+    <serverURL>https://mail.client.com/dav/card</serverURL>
+  </addressBook>
+  <calendar type="caldav">
+    <username>%EMAILADDRESS%</username>
+    <authentication>http-basic</authentication>
+    <serverURL>https://mail.client.com/dav/cal</serverURL>
+  </calendar>
 </clientConfig>

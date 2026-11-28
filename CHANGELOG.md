@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28 (Bulwark settings page)
+
+- Bulwark's "Use your mail in other apps" page showed `mail.example.com` for customer domains. nginx now answers Stalwart's autoconfig request per address domain from the static XML ([18.5](docs/multi-domain.md#185-nginx-static-autoconfig-and-sites)); new `01-autoconfig-map.conf` and `autoconfig-per-domain.conf`.
+- Customer autoconfig XML now includes CalDAV and CardDAV addresses.
+
 ## 2026-11-28 (backup fixes)
 
 - `srv-backup`: Stalwart is now stopped only while `/srv/stalwart` is backed up; the rest is backed up after it restarts. Each run logs `stalwart downtime Ns`. Snapshots are tagged `stalwart` and `config`; restore commands updated.
