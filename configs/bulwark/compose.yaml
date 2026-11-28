@@ -1,0 +1,21 @@
+services:
+  bulwark:
+    image: ghcr.io/bulwarkmail/webmail:latest
+    container_name: bulwark
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file: .env
+    environment:
+      JMAP_SERVER_URL: https://mail.example.com
+      SETTINGS_SYNC_ENABLED: "true"
+      TRUSTED_PROXY_DEPTH: "1"
+      BULWARK_TELEMETRY: "off"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
