@@ -1,6 +1,6 @@
 services:
   stalwart:
-    image: stalwartlabs/stalwart:v1  # the v1 tag only upgrades within 1.x
+    image: stalwartlabs/stalwart:latest  # newest release; read the release notes before docker compose pull, a major version may need a migration
     container_name: stalwart
     init: true
     restart: unless-stopped

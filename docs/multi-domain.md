@@ -212,6 +212,7 @@ curl -s https://autoconfig.client.com/mail/config-v1.1.xml | grep hostname
 curl -s -X POST https://autodiscover.client.com/autodiscover/autodiscover.xml | grep Server
 # MTA-STS policy file: the mode and mx lines
 curl -s https://mta-sts.client.com/.well-known/mta-sts.txt
+curl -s -o /dev/null -w '%{http_code}\n' https://mta-sts.client.com/   # 404: no web admin here
 ```
 
 - Thunderbird with just `xxx@client.com` and the password should detect `mail.client.com` automatically.

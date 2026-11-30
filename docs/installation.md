@@ -461,10 +461,12 @@ curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/co
 nano /srv/stalwart/compose.yaml   # replace the example names/IPs with yours
 ```
 
+The image tag is `latest`, the newest Stalwart release. Upgrades happen only when you run `docker compose pull && docker compose up -d`, never on their own. Before each pull, read the [release notes](https://github.com/stalwartlabs/stalwart/releases) and take a backup: a new major version may change the data format and can't be rolled back by just switching tags. If you'd rather stay on one major version, use `stalwartlabs/stalwart:v1`.
+
 ```bash
 mkdir -p /srv/stalwart/etc /srv/stalwart/data
 cd /srv/stalwart && docker compose pull
-docker run --rm --entrypoint id stalwartlabs/stalwart:v1  # if it's not root, chown the dirs to its uid:gid
+docker run --rm --entrypoint id stalwartlabs/stalwart:latest  # if it's not root, chown the dirs to its uid:gid
 docker compose up -d
 docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'     # temporary admin password
 ```
@@ -577,7 +579,10 @@ nano /etc/nginx/conf.d/mail.example.com.conf   # replace the example names/IPs w
 ```bash
 nginx -t && systemctl reload nginx
 curl -s https://mail.example.com/.well-known/openid-configuration | head -c 300   # every URL in it should be https://mail.example.com
+curl -s -o /dev/null -w '%{http_code}\n' https://mta-sts.example.com/            # 404: no web admin on the autoconfig / autodiscover / mta-sts names
 ```
+
+`mail.example.com` passes everything to Stalwart. `autoconfig`, `autodiscover` and `mta-sts` get a server of their own that passes only the client-setup files and the MTA-STS policy, and returns 404 for anything else. Proxying the whole site there would show the web admin on those names too. The MTA-STS policy must stay reachable over HTTPS: sending servers fetch it from `https://mta-sts.example.com/.well-known/mta-sts.txt`.
 
 From now on, log in via **`https://mail.example.com/admin`**.
 
