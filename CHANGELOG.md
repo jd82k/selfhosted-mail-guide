@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30
+
+- `autoconfig`, `autodiscover` and `mta-sts` no longer show Stalwart's web admin. They now have their own nginx server that passes only the client-setup files and the MTA-STS policy, and returns 404 for everything else (`mail.example.com.conf`, `mail.client.com.conf`). The MTA-STS policy is still served over HTTPS, as RFC 8461 requires.
+- Stalwart's image tag is now `latest` instead of `v1`. Read the release notes and back up before each `docker compose pull`.
+
 ## 2026-11-28 (Bulwark settings page)
 
 - Bulwark's "Use your mail in other apps" page showed `mail.example.com` for customer domains. nginx now answers Stalwart's autoconfig request per address domain from the static XML ([18.5](docs/multi-domain.md#185-nginx-static-autoconfig-and-sites)); new `01-autoconfig-map.conf` and `autoconfig-per-domain.conf`.

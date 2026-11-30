@@ -127,6 +127,7 @@ DNS records are maintained by hand (table in Section [12](#12-step-10-manual-dns
 
 ```bash
 curl -s https://mta-sts.example.com/.well-known/mta-sts.txt  # version: STSv1 / mode: enforce / mx: mta.example.com / max_age: 604800
+curl -s -o /dev/null -w '%{http_code}\n' https://mta-sts.example.com/   # 404: only the policy file is served
 dig +short TXT _mta-sts.example.com                          # "v=STSv1; id=<policy id>"
 ```
 
