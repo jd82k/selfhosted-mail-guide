@@ -106,7 +106,7 @@ dig +short TXT example.com _spf.example.com _dmarc.example.com mta.example.com
 for s in imaps pop3s submissions submission jmap caldavs carddavs; do echo -n "_$s: "; dig +short SRV _$s._tcp.example.com; done
 dig +short CNAME autoconfig.example.com autodiscover.example.com mta-sts.example.com   # all mail.example.com.
 curl -s https://autoconfig.example.com/mail/config-v1.1.xml | grep hostname        # mail.example.com
-curl -s -X POST https://autodiscover.example.com/autodiscover/autodiscover.xml | grep -i server
+curl -s -X POST -H 'Content-Type: text/xml' --data '<?xml version="1.0"?><Autodiscover xmlns="http://schemas.microsoft.com/exchange/autodiscover/outlook/requestschema/2006"><Request><EMailAddress>you@example.com</EMailAddress><AcceptableResponseSchema>http://schemas.microsoft.com/exchange/autodiscover/outlook/responseschema/2006a</AcceptableResponseSchema></Request></Autodiscover>' https://autodiscover.example.com/autodiscover/autodiscover.xml | grep -i -m1 server   # Stalwart answers an empty POST with 400, so send a real request
 ```
 
 ---
