@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07
+
+- `srv-update`: a failed `pull` or `up` in one stack no longer stops the loop, so later stacks (e.g. Stalwart after Bulwark) still update. Each stack logs `updated:` or `UPDATE FAILED:`, and the unit still exits as failed if any stack failed.
+
 ## 2026-11-30
 
 - `autoconfig`, `autodiscover` and `mta-sts` no longer show Stalwart's web admin. They now have their own nginx server that passes only the client-setup files and the MTA-STS policy, and returns 404 for everything else (`mail.example.com.conf`, `mail.client.com.conf`). The MTA-STS policy is still served over HTTPS, as RFC 8461 requires.
