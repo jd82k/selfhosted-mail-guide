@@ -3,6 +3,7 @@
 ## 2026-12-07
 
 - `srv-update`: a failed `pull` or `up` in one stack no longer stops the loop, so later stacks (e.g. Stalwart after Bulwark) still update. Each stack logs `updated:` or `UPDATE FAILED:`, and the unit still exits as failed if any stack failed.
+- Stalwart is now documented as upgraded automatically by `srv-update` every Sunday at 04:30, like every other stack in `/srv`. This corrects the 2026-11-30 note and the installation guide, which said upgrades happen only when you pull by hand. Recovery from a bad release is a restore from the 03:30 backup ([Installation](docs/installation.md)).
 
 ## 2026-11-30
 

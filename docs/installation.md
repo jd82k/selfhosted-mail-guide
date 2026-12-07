@@ -461,7 +461,7 @@ curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/co
 nano /srv/stalwart/compose.yaml   # replace the example names/IPs with yours
 ```
 
-The image tag is `latest`, the newest Stalwart release. Upgrades happen only when you run `docker compose pull && docker compose up -d`, never on their own. Before each pull, read the [release notes](https://github.com/stalwartlabs/stalwart/releases) and take a backup: a new major version may change the data format and can't be rolled back by just switching tags. If you'd rather stay on one major version, use `stalwartlabs/stalwart:v1`.
+The image tag is `latest`, the newest Stalwart release. Once `srv-update.timer` is enabled ([Backup](backup.md)), Stalwart is upgraded automatically every Sunday at 04:30, about an hour after the daily 03:30 backup. This is a deliberate trade-off: you get fixes without doing anything, but a broken or breaking release can be installed without warning. A new major version may change the data format and can't be rolled back by just switching tags; recovery means restoring `/srv/stalwart` from the backup taken before the upgrade. Watch the [release notes](https://github.com/stalwartlabs/stalwart/releases) and check the mail server on Sunday mornings. If you'd rather stay on one major version, use `stalwartlabs/stalwart:v1`.
 
 ```bash
 mkdir -p /srv/stalwart/etc /srv/stalwart/data
