@@ -60,9 +60,9 @@ selfhosted-mail-guide/
 │   ├── docker/          daemon.json
 │   ├── stalwart/        compose.yaml
 │   ├── bulwark/         compose.yaml
-│   ├── systemd/         backup and update timers
+│   ├── systemd/         backup, update and Cloudflare IP timers
 │   └── autoconfig/      static autoconfig/autodiscover XML for customer domains
-├── scripts/             backup, update and NAS pull scripts
+├── scripts/             backup, update, NAS pull and Cloudflare IP scripts
 └── sieve/               signature-engine.sieve
 ```
 

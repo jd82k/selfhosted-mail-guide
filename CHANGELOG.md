@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09
+
+- nginx: `quic_bpf on;` in `nginx.conf`, so HTTP/3 connections survive a phone changing network instead of stalling for tens of seconds. The first start after setup is now a `restart`, since a reload doesn't apply it. On an existing server: `sed -i '/^worker_processes/a quic_bpf on;' /etc/nginx/nginx.conf && nginx -t && systemctl restart nginx`.
+- nginx: new `conf.d/02-compression.conf` turns on gzip for text on every site.
+- nginx: optional Cloudflare proxy support, installed but unused: `nginx-cloudflare-ips` with a weekly timer keeps Cloudflare's IP ranges current, and a site opts in with `include snippets/cloudflare-only.conf;`. Mail names stay grey cloud ([Installation](docs/installation.md#5-step-3-nginx-nginxorg-mainline-and-shared-config)).
+
 ## 2026-12-07
 
 - `srv-update`: a failed `pull` or `up` in one stack no longer stops the loop, so later stacks (e.g. Stalwart after Bulwark) still update. Each stack logs `updated:` or `UPDATE FAILED:`, and the unit still exits as failed if any stack failed.

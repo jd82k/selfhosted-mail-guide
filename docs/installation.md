@@ -238,7 +238,10 @@ apt-get update && apt-get install -y nginx && nginx -v    # needs ≥ 1.29.7 (I 
 
 mkdir -p /var/www/acme /etc/nginx/ssl /etc/nginx/snippets
 mv /etc/nginx/conf.d/default.conf /root/nginx-default.conf.bak
+sed -i '/^worker_processes/a quic_bpf on;' /etc/nginx/nginx.conf
 ```
+
+`quic_bpf on;` keeps HTTP/3 working when a phone changes network. nginx runs several worker processes and, by default, hands each QUIC packet to one of them by the client's address and port. When a phone's port changes (a new network, or the router forgot an idle connection), packets land on a worker that doesn't know the connection; they're dropped and the phone waits tens of seconds before reconnecting. With `quic_bpf`, packets go by the connection's own ID instead. It needs Linux 5.7 or newer (`uname -r`), works only in `nginx.conf` itself (not in `conf.d/`), and takes effect on restart, not reload.
 
 ### `/etc/nginx/conf.d/00-common.conf` (http level, inherited by every site)
 
@@ -247,6 +250,16 @@ File: [`configs/nginx/conf.d/00-common.conf`](../configs/nginx/conf.d/00-common.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/nginx/conf.d/00-common.conf -o /etc/nginx/conf.d/00-common.conf
+```
+
+### `/etc/nginx/conf.d/02-compression.conf`
+
+Compresses text (HTML, CSS, JavaScript, JSON, XML, SVG) for every site; nginx.org's `nginx.conf` leaves gzip off.
+
+File: [`configs/nginx/conf.d/02-compression.conf`](../configs/nginx/conf.d/02-compression.conf). Download it to the server:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/nginx/conf.d/02-compression.conf -o /etc/nginx/conf.d/02-compression.conf
 ```
 
 ### `/etc/nginx/conf.d/default-server.conf`
@@ -295,14 +308,40 @@ curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/co
 ```
 
 ```bash
-nginx -t && systemctl enable --now nginx && systemctl reload nginx
+nginx -t && systemctl enable nginx && systemctl restart nginx
 ss -lntup | grep nginx     # TCP 80/443 and UDP 443, on both v4 and v6
+nginx -T 2>/dev/null | grep quic_bpf     # quic_bpf on;
 ```
+
+If `systemctl restart nginx` fails because of `quic_bpf` (an old kernel), remove it and start again: `sed -i '/^quic_bpf on;/d' /etc/nginx/nginx.conf && systemctl start nginx`.
+
+### Cloudflare proxy support (installed, not used)
+
+Nothing in this guide goes through Cloudflare's proxy: every record is grey cloud, and mail names must stay that way, because mail clients and other mail servers connect to this machine directly. These files are only here so a website you add later can use the orange cloud with one line. Installing them changes nothing for existing sites.
+
+- `nginx-cloudflare-ips` downloads Cloudflare's IP ranges and writes `conf.d/cloudflare-geo.conf` and `snippets/cloudflare-realip.conf`, then tests and reloads nginx. If the download looks wrong or `nginx -t` fails, it keeps the old files. A timer runs it every week.
+- `snippets/cloudflare-only.conf` is what a site includes to use Cloudflare: it takes the visitor's real IP from Cloudflare and drops any connection that doesn't come from Cloudflare.
+
+Files: [`scripts/nginx-cloudflare-ips.sh`](../scripts/nginx-cloudflare-ips.sh), [`configs/nginx/snippets/cloudflare-only.conf`](../configs/nginx/snippets/cloudflare-only.conf), [`configs/systemd/nginx-cloudflare-ips.service`](../configs/systemd/nginx-cloudflare-ips.service), [`configs/systemd/nginx-cloudflare-ips.timer`](../configs/systemd/nginx-cloudflare-ips.timer). Download them to the server:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/scripts/nginx-cloudflare-ips.sh -o /usr/local/sbin/nginx-cloudflare-ips
+chmod 700 /usr/local/sbin/nginx-cloudflare-ips
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/nginx/snippets/cloudflare-only.conf -o /etc/nginx/snippets/cloudflare-only.conf
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/systemd/nginx-cloudflare-ips.service -o /etc/systemd/system/nginx-cloudflare-ips.service
+curl -fsSL https://raw.githubusercontent.com/jd82k/selfhosted-mail-guide/main/configs/systemd/nginx-cloudflare-ips.timer -o /etc/systemd/system/nginx-cloudflare-ips.timer
+/usr/local/sbin/nginx-cloudflare-ips     # Updated 22 ranges and reloaded nginx
+systemctl daemon-reload && systemctl enable --now nginx-cloudflare-ips.timer
+nginx -T 2>/dev/null | grep -c set_real_ip_from     # 0: no site uses it yet
+```
+
+To put a website behind Cloudflare later: add `include snippets/cloudflare-only.conf;` to each of its `server` blocks (80 and 443), right after `server_name`, then `nginx -t && systemctl reload nginx`, and switch its DNS record to orange cloud. To go back, remove the line before switching to grey cloud, or every visitor will be dropped.
 
 **Rules**:
 - Write redirects as a location-level `location / { return 301 ...; }`. **Don't use a server-level `return`**, or the acme location gets skipped.
 - Every site's 80 server includes `acme-redirect.conf`; every 443 server includes `acme.conf` and `https-headers.conf`.
 - Response headers are never set at the http level (00-common.conf), only inside each site's own server, so they don't affect other sites.
+- Only sites proxied by Cloudflare include `cloudflare-only.conf`, in every one of their servers. Never the mail names.
 
 ---
 

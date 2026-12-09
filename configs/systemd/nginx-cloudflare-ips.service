@@ -1,0 +1,8 @@
+[Unit]
+Description=Update Cloudflare IP ranges for nginx
+Wants=network-online.target
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nginx-cloudflare-ips
