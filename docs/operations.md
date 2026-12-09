@@ -2,7 +2,7 @@
 
 > Part of the [self-hosted mail server guide](../README.md). Example names (`example.com`, `client.com`, `203.0.113.10`, `2001:db8::10`) are placeholders: replace them with your own.
 
-## 20. Day-to-Day Operations Cheat Sheet
+## 21. Day-to-Day Operations Cheat Sheet
 
 ```bash
 # Service status
@@ -43,4 +43,4 @@ Memory reference (1 GB):
 
 ---
 
-[← Backup and Restore](backup.md) | [Contents](../README.md#guide-contents) | [Troubleshooting →](troubleshooting.md)
+[← Spam Filter Training](spam-training.md) | [Contents](../README.md#guide-contents) | [Troubleshooting →](troubleshooting.md)

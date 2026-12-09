@@ -2,6 +2,7 @@
 
 ## 2026-12-09
 
+- New part: [Spam Filter Training](docs/spam-training.md) (Section 20), between Backup and Operations; Operations Cheat Sheet and Pitfalls are now Sections 21 and 22. `scripts/train-spam.py` gives Stalwart's classifier its first 100+ spam and ham samples from the mailbox's own mail, reviewed in an Excel workbook, tops up spam from untroubled.org's public collection, and exports the samples for a later retrain.
 - nginx: `quic_bpf on;` in `nginx.conf`, so HTTP/3 connections survive a phone changing network instead of stalling for tens of seconds. The first start after setup is now a `restart`, since a reload doesn't apply it. On an existing server: `sed -i '/^worker_processes/a quic_bpf on;' /etc/nginx/nginx.conf && nginx -t && systemctl restart nginx`.
 - nginx: new `conf.d/02-compression.conf` turns on gzip for text on every site.
 - nginx: optional Cloudflare proxy support, installed but unused: `nginx-cloudflare-ips` with a weekly timer keeps Cloudflare's IP ranges current, and a site opts in with `include snippets/cloudflare-only.conf;`. Mail names stay grey cloud ([Installation](docs/installation.md#5-step-3-nginx-nginxorg-mainline-and-shared-config)).

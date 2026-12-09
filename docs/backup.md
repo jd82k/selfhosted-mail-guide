@@ -159,4 +159,4 @@ systemctl mask --now unbound-resolvconf.service; systemctl daemon-reload; system
 
 ---
 
-[← Server-Side Unified Signature](signature.md) | [Contents](../README.md#guide-contents) | [Operations Cheat Sheet →](operations.md)
+[← Server-Side Unified Signature](signature.md) | [Contents](../README.md#guide-contents) | [Spam Filter Training →](spam-training.md)

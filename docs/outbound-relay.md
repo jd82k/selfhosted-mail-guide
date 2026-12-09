@@ -48,7 +48,7 @@ Click Reload settings after saving.
   | Can't connect, timeout, service outage | No reply / 4xx | Retried; direct delivery from the 3rd attempt on |
   | Over 400 messages/hour | Usually 4xx | Same as above (direct delivery works normally, just with less reputation than MXroute). The rate limits in [16.5](#165-per-sender-sending-rate-limits) keep you under it in normal use |
   | Recipient doesn't exist, message judged as spam | 5xx | Bounced straight back to the sender |
-  | Wrong relay account password | 535 | Nothing going through MXroute gets out, **and there's no alert**; you catch it with the log check in Section [20](operations.md#20-day-to-day-operations-cheat-sheet) |
+  | Wrong relay account password | 535 | Nothing going through MXroute gets out, **and there's no alert**; you catch it with the log check in Section [21](operations.md#21-day-to-day-operations-cheat-sheet) |
 - To use MXroute exclusively: change rule 2 to `sender_domain == 'example.com'`.
 - **Rules must be written per sender domain**: `relay@example.com` can't send on behalf of other domains. Domains with no matching rule, and bounces (empty sender), are always delivered directly.
 

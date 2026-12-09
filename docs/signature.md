@@ -18,7 +18,7 @@ Signature layout:
 - In email you can't make the logo scale with the text height (Gmail/Outlook ignore the relevant styles), so it has a fixed size.
 
 **Notes**
-- Variable names: expressions use `sender_domain` and `authenticated_as`; the Sieve script uses `${envelope.from}` and `${env.authenticated_as}`. **There is no `${env.from}`** (see Section [21](troubleshooting.md#21-pitfalls)).
+- Variable names: expressions use `sender_domain` and `authenticated_as`; the Sieve script uses `${envelope.from}` and `${env.authenticated_as}`. **There is no `${env.from}`** (see Section [22](troubleshooting.md#22-pitfalls)).
 - Don't set a signature in mail clients as well, or you get two. Copies in the Sent folder don't have the signature (it's added when the server sends the message).
 - Replies/forwards: in the HTML part, the script looks for each quote marker in the table below and takes the one that **appears earliest**, inserting the signature before it; if there's none, it goes at the end. It matches HTML structure, not text, so the UI language doesn't matter (in Bulwark's Chinese UI that line reads "在 …，… 写道：").
   - How: `head` starts as the whole body, and every marker found moves the split point earlier (`head` = before the marker, `tail` = from the marker on). After checking all markers, `head` is what the user wrote. It's a linear scan with no combinatorial blowup, and adding a marker means adding one block.

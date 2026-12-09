@@ -2,7 +2,7 @@
 
 > Part of the [self-hosted mail server guide](../README.md). Example names (`example.com`, `client.com`, `203.0.113.10`, `2001:db8::10`) are placeholders: replace them with your own.
 
-## 21. Pitfalls
+## 22. Pitfalls
 
 | # | Symptom | Cause | Fix |
 |---|---|---|---|

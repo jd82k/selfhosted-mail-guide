@@ -2,7 +2,7 @@
 
 A complete, copy-paste guide to running your own mail server on a 1 GB VPS: **Debian 13 + Stalwart + Bulwark webmail + nginx + Unbound + acme.sh + MXroute relay + restic backups**. Written from a real deployment, with 37 pitfalls documented.
 
-Written for the LowEnd crowd. The hard part of self-hosting mail is not installing it. It is **getting mail delivered, staying out of the spam folder, getting certificates and DNS right the first time, and knowing where to look when something breaks**. This guide uses a **netcup 1 vCore / 1 GB RAM / 30 GB SSD** VPS as the example. It starts from a fresh Debian 13 install and goes all the way to multi-domain hosting, a unified signature, anti-spam and off-site backups. Every step comes with copy-paste commands and configs, and every pitfall I hit during the real deployment is written down (Section [21](docs/troubleshooting.md#21-pitfalls); check there first when troubleshooting).
+Written for the LowEnd crowd. The hard part of self-hosting mail is not installing it. It is **getting mail delivered, staying out of the spam folder, getting certificates and DNS right the first time, and knowing where to look when something breaks**. This guide uses a **netcup 1 vCore / 1 GB RAM / 30 GB SSD** VPS as the example. It starts from a fresh Debian 13 install and goes all the way to multi-domain hosting, a unified signature, anti-spam and off-site backups. Every step comes with copy-paste commands and configs, and every pitfall I hit during the real deployment is written down (Section [22](docs/troubleshooting.md#22-pitfalls); check there first when troubleshooting).
 
 **Problems this solves:**
 - Mail from a new IP lands in Gmail spam → relay through MXroute, with direct delivery from the server as fallback (Section [16](docs/outbound-relay.md#16-step-14-mxroute-relay-primary-route))
@@ -12,6 +12,7 @@ Written for the LowEnd crowd. The hard part of self-hosting mail is not installi
 - Phones, Thunderbird and Outlook configure themselves from just the address and password (autoconfig / autodiscover / SRV)
 - Anti-spam blocklist lookups all refused (`_BLOCKED`) → local recursive resolver with Unbound (Section [6.2](docs/installation.md#62-local-dns-resolver-unbound-for-stalwart-only))
 - Runs on 1 GB RAM: the whole stack uses about 600 MB in practice (with 2 GB swap)
+- Cold pitches that pass SPF, DKIM and DMARC land in the inbox → train Stalwart's spam classifier from your own mail, topped up with public spam (Section [20](docs/spam-training.md#20-spam-filter-training))
 - Hosting customer domains (`mail.<customer-domain>`), one signature across all domains, automatic backups to a NAS at home (Sections [18](docs/multi-domain.md#18-adding-customer-domains-the-mailcustomer-domain-model), [19](docs/backup.md#19-step-16-backups-restic--nas-and-docker-auto-updates))
 
 **Conventions:** The main domain is `example.com` (server `mta.example.com`, clients and admin `mail.example.com`, webmail `webmail.example.com`), the customer domain is `client.com`, and the server IPs are `203.0.113.10` / `2001:db8::10`. Replace them with your own. Version numbers are kept as-is so you can judge how current things are.
@@ -43,8 +44,9 @@ Follow the parts in order for a new server. Multi-domain hosting and the signatu
 5. **[Hosting Customer Domains](docs/multi-domain.md)**: Adding customer domains with their own mail.<domain> hostname, certificates, autoconfig and relay.
 6. **[Server-Side Unified Signature](docs/signature.md)**: One Sieve script that adds a per-domain signature to all outgoing mail, placed above quoted text.
 7. **[Backup and Restore](docs/backup.md)**: Daily restic snapshots, NAS pull with dated hard-link copies, Docker auto-updates, restore (Step 16).
-8. **[Operations Cheat Sheet](docs/operations.md)**: Day-to-day status, log and certificate checks, memory reference.
-9. **[Troubleshooting](docs/troubleshooting.md)**: 37 pitfalls hit during the real deployment, with causes and fixes.
+8. **[Spam Filter Training](docs/spam-training.md)**: Give Stalwart's classifier its first samples from the mailbox's own mail and public spam, review them in Excel, train, and keep it learning.
+9. **[Operations Cheat Sheet](docs/operations.md)**: Day-to-day status, log and certificate checks, memory reference.
+10. **[Troubleshooting](docs/troubleshooting.md)**: 37 pitfalls hit during the real deployment, with causes and fixes.
 
 ## Repository Layout
 
@@ -62,7 +64,7 @@ selfhosted-mail-guide/
 │   ├── bulwark/         compose.yaml
 │   ├── systemd/         backup, update and Cloudflare IP timers
 │   └── autoconfig/      static autoconfig/autodiscover XML for customer domains
-├── scripts/             backup, update, NAS pull and Cloudflare IP scripts
+├── scripts/             backup, update, NAS pull, Cloudflare IP and spam training scripts
 └── sieve/               signature-engine.sieve
 ```
 
@@ -89,7 +91,7 @@ The lessons most worth remembering:
 6. **Always test for real after a change**: send a message to Gmail and look at SPF/DKIM/DMARC, `X-Spam-Result` and the headers in the original. That's far more reliable than looking at the admin config.
 7. **Back up before you touch anything.** Screenshot or copy before changing scripts or rules, so you can roll back immediately.
 
-When something goes wrong, check the pitfalls in Section [21](docs/troubleshooting.md#21-pitfalls) first; for routine work see Section [20](docs/operations.md#20-day-to-day-operations-cheat-sheet). Happy self-hosting, and may all your mail land in the inbox!
+When something goes wrong, check the pitfalls in Section [22](docs/troubleshooting.md#22-pitfalls) first; for routine work see Section [21](docs/operations.md#21-day-to-day-operations-cheat-sheet). Happy self-hosting, and may all your mail land in the inbox!
 
 ## License
 
